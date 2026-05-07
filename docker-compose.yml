@@ -1,0 +1,62 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ai_recruit_db
+    environment:
+      POSTGRES_USER: recruit_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-SecurePassword123!}
+      POSTGRES_DB: ai_recruitment
+      POSTGRES_INITDB_ARGS: "--locale=C --encoding=UTF8"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recruit_user -d ai_recruitment"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - recruit_network
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai_recruit_backend
+    environment:
+      DATABASE_URL: postgresql://recruit_user:${DB_PASSWORD:-SecurePassword123!}@postgres:5432/ai_recruitment
+      PYTHONUNBUFFERED: 1
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      SECRET_KEY: ${SECRET_KEY:-your-secret-key-change-in-production}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      - recruit_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: ai_recruit_cache
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - recruit_network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  recruit_network:
+    driver: bridge
