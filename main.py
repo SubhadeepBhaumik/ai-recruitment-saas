@@ -44,10 +44,8 @@ ALLOWED_ORIGINS = [
 ]
 
 # LLM Configuration
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
-if not ANTHROPIC_API_KEY:
-    raise ValueError("ANTHROPIC_API_KEY not set in environment")
-
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "demo-key")
+# Optional for demo
 # ============================================================================
 # DATABASE SETUP
 # ============================================================================
@@ -95,12 +93,12 @@ app = FastAPI(
 # Security headers
 app.add_middleware(
     TrustedHostMiddleware,
-    allowed_hosts=[
-        "localhost",
-        "127.0.0.1",
-        os.getenv("ALLOWED_HOST", "localhost"),
-    ]
-)
+allowed_hosts=[
+    "localhost",
+    "127.0.0.1",
+    "*.onrender.com",
+    "ai-recruitment-saas.onrender.com",
+])
 
 # CORS
 app.add_middleware(
